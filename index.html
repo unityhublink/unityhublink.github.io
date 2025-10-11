@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unity Hub Link Helper</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            text-align: center;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        h1 {
+            margin-top: 0;
+        }
+        .status {
+            font-size: 1.2rem;
+            margin: 1rem 0;
+        }
+        .error {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.2);
+            padding: 1rem;
+            border-radius: 5px;
+            margin-top: 1rem;
+        }
+        .countdown {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+        .link-info {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Unity Hub Link Helper</h1>
+        <div id="message" class="status">Validating link...</div>
+        <div id="countdown" class="countdown"></div>
+        <div id="linkInfo" class="link-info"></div>
+    </div>
+
+    <script>
+        function validateAndRedirect() {
+            // Get the path from the current URL (everything after the domain)
+            const path = window.location.pathname + window.location.search + window.location.hash;
+            
+            // Remove leading slash if present
+            const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+            
+            // Show the path being processed
+            document.getElementById('linkInfo').textContent = `Path: ${cleanPath}`;
+            
+            // Validate the format: should match unityhub://VERSION/HASH or just VERSION/HASH
+            // VERSION should be a version number (e.g., 6000.0.60f1)
+            // HASH should be an alphanumeric hash (e.g., f02d6f9f9009)
+            const regexWithProtocol = /^unityhub:\/\/([0-9]+(?:\.[0-9]+)*[a-z0-9]*)\/([\da-f]+)$/i;
+            const regexWithoutProtocol = /^([0-9]+(?:\.[0-9]+)*[a-z0-9]*)\/([\da-f]+)$/i;
+            
+            let match = cleanPath.match(regexWithProtocol);
+            let redirectUrl = cleanPath;
+            
+            if (!match) {
+                // Try matching without the protocol
+                match = cleanPath.match(regexWithoutProtocol);
+                if (match) {
+                    // Build the full unityhub:// URL
+                    redirectUrl = `unityhub://${cleanPath}`;
+                }
+            }
+            
+            if (!match) {
+                document.getElementById('message').innerHTML = '<div class="error">Invalid URL format!<br>Expected format: VERSION/HASH or unityhub://VERSION/HASH<br>Example: 6000.0.60f1/f02d6f9f9009</div>';
+                document.getElementById('countdown').textContent = '';
+                return;
+            }
+            
+            const version = match[1];
+            const hash = match[2];
+            
+            document.getElementById('message').textContent = `Valid Unity Hub link detected!`;
+            document.getElementById('linkInfo').innerHTML = `<strong>Version:</strong> ${version}`;
+            
+            // Countdown from 3 seconds
+            let countdown = 3;
+            const countdownElement = document.getElementById('countdown');
+            
+            const updateCountdown = () => {
+                if (countdown > 0) {
+                    countdownElement.textContent = `Redirecting in ${countdown}...`;
+                    countdown--;
+                    setTimeout(updateCountdown, 1000);
+                } else {
+                    countdownElement.textContent = 'Redirecting now...';
+                    // Redirect to the unityhub:// protocol with the path
+                    window.location.href = redirectUrl;
+                }
+            };
+            
+            updateCountdown();
+        }
+        
+        // Run validation and redirect on page load
+        window.addEventListener('DOMContentLoaded', validateAndRedirect);
+    </script>
+</body>
+</html>
