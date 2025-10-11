@@ -70,14 +70,26 @@
             // Show the path being processed
             document.getElementById('linkInfo').textContent = `Path: ${cleanPath}`;
             
-            // Validate the format: should match unityhub://VERSION/HASH
+            // Validate the format: should match unityhub://VERSION/HASH or just VERSION/HASH
             // VERSION should be a version number (e.g., 6000.0.60f1)
             // HASH should be an alphanumeric hash (e.g., f02d6f9f9009)
-            const regex = /^unityhub:\/\/([0-9]+(?:\.[0-9]+)*[a-z0-9]*)\/([\da-f]+)$/i;
-            const match = cleanPath.match(regex);
+            const regexWithProtocol = /^unityhub:\/\/([0-9]+(?:\.[0-9]+)*[a-z0-9]*)\/([\da-f]+)$/i;
+            const regexWithoutProtocol = /^([0-9]+(?:\.[0-9]+)*[a-z0-9]*)\/([\da-f]+)$/i;
+            
+            let match = cleanPath.match(regexWithProtocol);
+            let redirectUrl = cleanPath;
             
             if (!match) {
-                document.getElementById('message').innerHTML = '<div class="error">Invalid URL format!<br>Expected format: unityhub://VERSION/HASH<br>Example: unityhub://6000.0.60f1/f02d6f9f9009</div>';
+                // Try matching without the protocol
+                match = cleanPath.match(regexWithoutProtocol);
+                if (match) {
+                    // Build the full unityhub:// URL
+                    redirectUrl = `unityhub://${cleanPath}`;
+                }
+            }
+            
+            if (!match) {
+                document.getElementById('message').innerHTML = '<div class="error">Invalid URL format!<br>Expected format: VERSION/HASH or unityhub://VERSION/HASH<br>Example: 6000.0.60f1/f02d6f9f9009</div>';
                 document.getElementById('countdown').textContent = '';
                 return;
             }
@@ -86,7 +98,7 @@
             const hash = match[2];
             
             document.getElementById('message').textContent = `Valid Unity Hub link detected!`;
-            document.getElementById('linkInfo').innerHTML = `<strong>Version:</strong> ${version}<br><strong>Hash:</strong> ${hash}`;
+            document.getElementById('linkInfo').innerHTML = `<strong>Version:</strong> ${version}`;
             
             // Countdown from 3 seconds
             let countdown = 3;
@@ -100,7 +112,7 @@
                 } else {
                     countdownElement.textContent = 'Redirecting now...';
                     // Redirect to the unityhub:// protocol with the path
-                    window.location.href = cleanPath;
+                    window.location.href = redirectUrl;
                 }
             };
             
