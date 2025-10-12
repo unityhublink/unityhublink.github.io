@@ -61,11 +61,11 @@
 
     <script>
         function validateAndRedirect() {
-            // Get the path from the current URL (everything after the domain)
-            const path = window.location.pathname + window.location.search + window.location.hash;
+            // Get the fragment from the URL (everything after the #)
+            const hash = window.location.hash;
             
-            // Remove leading slash if present
-            const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+            // Remove leading # if present
+            const cleanPath = hash.startsWith('#') ? hash.substring(1) : hash;
             
             // Show the path being processed
             document.getElementById('linkInfo').textContent = `Path: ${cleanPath}`;
@@ -89,13 +89,13 @@
             }
             
             if (!match) {
-                document.getElementById('message').innerHTML = '<div class="error">Invalid URL format!<br>Expected format: VERSION/HASH or unityhub://VERSION/HASH<br>Example: 6000.0.60f1/f02d6f9f9009</div>';
+                document.getElementById('message').innerHTML = '<div class="error">Invalid URL format!<br>Expected format: #VERSION/HASH or #unityhub://VERSION/HASH<br>Example: #6000.0.60f1/f02d6f9f9009</div>';
                 document.getElementById('countdown').textContent = '';
                 return;
             }
             
             const version = match[1];
-            const hash = match[2];
+            const unityHash = match[2];
             
             document.getElementById('message').textContent = `Valid Unity Hub link detected!`;
             document.getElementById('linkInfo').innerHTML = `<strong>Version:</strong> ${version}`;
@@ -119,8 +119,14 @@
             updateCountdown();
         }
         
-        // Run validation and redirect on page load
-        window.addEventListener('DOMContentLoaded', validateAndRedirect);
+        // Run validation and redirect on page load and hash change
+        window.addEventListener('load', validateAndRedirect);
+        window.addEventListener('hashchange', validateAndRedirect);
+        
+        // Also run immediately if hash is already present
+        if (window.location.hash) {
+            validateAndRedirect();
+        }
     </script>
 </body>
 </html>
