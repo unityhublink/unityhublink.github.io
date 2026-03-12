@@ -49,6 +49,57 @@
             margin: 1rem 0;
             word-break: break-all;
         }
+        .input-section {
+            margin-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .input-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .link-input {
+            flex: 1;
+            min-width: 0;
+            padding: 0.6rem 0.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+        .link-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        .link-input:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+        .btn {
+            padding: 0.6rem 1rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: inherit;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+        .btn:hover {
+            opacity: 0.85;
+        }
+        .btn-paste {
+            background: rgba(255, 255, 255, 0.25);
+            color: white;
+        }
+        .btn-open {
+            background: rgba(255, 255, 255, 0.9);
+            color: #764ba2;
+            width: 100%;
+        }
     </style>
 </head>
 <body>
@@ -57,10 +108,22 @@
         <div id="message" class="status">Validating link...</div>
         <div id="countdown" class="countdown"></div>
         <div id="linkInfo" class="link-info"></div>
+        <div class="input-section">
+            <div class="input-row">
+                <input type="text" id="linkInput" class="link-input" placeholder="unityhub://6000.3.11f1/3000ef702840" aria-label="Unity Hub link">
+                <button id="pasteBtn" class="btn btn-paste">Paste</button>
+            </div>
+            <button id="openBtn" class="btn btn-open">Open Link</button>
+        </div>
     </div>
 
     <script>
+        // Incremented each time validateAndRedirect is called so old countdowns self-cancel.
+        let currentValidationId = 0;
+
         function validateAndRedirect() {
+            const validationId = ++currentValidationId;
+
             // Get the fragment from the URL (everything after the #)
             const hash = window.location.hash;
             
@@ -73,8 +136,8 @@
             // Validate the format: should match unityhub://VERSION/HASH or just VERSION/HASH
             // VERSION should be a version number (e.g., 6000.0.60f1)
             // HASH should be an alphanumeric hash (e.g., f02d6f9f9009)
-            const regexWithProtocol = /^unityhub:\/\/([0-9]+(?:\.[0-9]+)*[a-z0-9]*)\/([\da-f]+)$/i;
-            const regexWithoutProtocol = /^([0-9]+(?:\.[0-9]+)*[a-z0-9]*)\/([\da-f]+)$/i;
+            const regexWithProtocol = /^unityhub:\/\/([0-9]+(?:\.[0-9]+)*[a-z0-9]*)\/(?:[\da-f]+)$/i;
+            const regexWithoutProtocol = /^([0-9]+(?:\.[0-9]+)*[a-z0-9]*)\/(?:[\da-f]+)$/i;
             
             let match = cleanPath.match(regexWithProtocol);
             let redirectUrl = cleanPath;
@@ -95,7 +158,6 @@
             }
             
             const version = match[1];
-            const unityHash = match[2];
             
             document.getElementById('message').textContent = `Valid Unity Hub link detected!`;
             document.getElementById('linkInfo').innerHTML = `<strong>Version:</strong> ${version}`;
@@ -105,6 +167,7 @@
             const countdownElement = document.getElementById('countdown');
             
             const updateCountdown = () => {
+                if (validationId !== currentValidationId) return; // superseded
                 if (countdown > 0) {
                     countdownElement.textContent = `Redirecting in ${countdown}...`;
                     countdown--;
@@ -127,6 +190,30 @@
         if (window.location.hash) {
             validateAndRedirect();
         }
+
+        // Paste button: write clipboard text into the input field
+        document.getElementById('pasteBtn').addEventListener('click', async () => {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('linkInput').value = text;
+            } catch (err) {
+                // Clipboard API unavailable or permission denied – focus so user can paste manually
+                document.getElementById('linkInput').focus();
+            }
+        });
+
+        // Open button: push the entered link as the URL hash to trigger validateAndRedirect
+        document.getElementById('openBtn').addEventListener('click', () => {
+            const input = document.getElementById('linkInput').value.trim();
+            if (!input) return;
+            const newHash = '#' + input;
+            if (window.location.hash === newHash) {
+                // Hash unchanged – trigger manually so the handler still fires
+                validateAndRedirect();
+            } else {
+                window.location.hash = input;
+            }
+        });
     </script>
 </body>
 </html>
